@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Thank you{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div class="wrap reading">
+    <h1>Thank you</h1>
+    <p class="lead">We have your details and will be in touch about BEACON. If you are ready to support the application now, the letter builder takes about ten minutes.</p>
+    <p><a class="btn btn-primary" href="{{ url_for('pages.partners') }}#letter">Draft a letter of support</a></p>
+  </div>
+</header>
+{% endblock %}

@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Live visuals{% endblock %}
+{% macro aside(v) -%}
+<div class="viz-text">
+  <p class="wp-tag wp-{{ v.wp|lower }}">{{ v.wp }}</p>
+  <h2 id="{{ v.id }}-title">{{ v.title }}</h2>
+  <p class="prose-lead">{{ v.lead }}</p>
+  <h3 class="small-heading">What to look for</h3>
+  <ul class="ticks">{% for item in v.look_for %}<li>{{ item }}</li>{% endfor %}</ul>
+  <p class="viz-tasks">In the programme: {{ v.tasks }}.</p>
+</div>
+{%- endmacro %}
+{% block content %}
+<header class="page-header">
+  <div class="wrap">
+    <h1>Live visuals</h1>
+    <p class="lead">Four visuals, one per work package, that show how BEACON reasons about power cuts and emergency access. Everything runs live in your browser on a synthetic region, so you can pause, scrub, switch strategies and zoom in.</p>
+    <p class="notice">These visuals illustrate the methods on a synthetic region, because site-level backup data is held by operators. For real power cuts happening now and historic outage records, see <a href="{{ url_for('pages.real_data') }}">Real UK data</a>.</p>
+    <nav class="viz-jump" aria-label="Visuals on this page">
+      {% for id in order %}{% set v = visuals[id] %}<a href="#{{ id }}"><span class="wp-tag wp-{{ v.wp|lower }}">{{ v.wp }}</span>{{ v.title.split(':')[0] }}</a>{% endfor %}
+    </nav>
+  </div>
+</header>
+
+{% set v = visuals['risk-twin'] %}
+<section class="section viz-section" id="{{ v.id }}" aria-labelledby="{{ v.id }}-title">
+  <div class="wrap viz-grid">
+    {{ aside(v) }}
+    <div class="viz-stage">
+      <div class="viz-frame viz-dark">
+        <canvas id="twin-map" tabindex="0" role="img" aria-label="Heat map of the chance of losing 999 access by area, updating as storms are simulated"></canvas>
+        <div class="map-zoom" role="group" aria-label="Map zoom">
+          <button type="button" class="zoom-btn" id="twin-zoom-in" aria-label="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
+          <button type="button" class="zoom-btn" id="twin-zoom-out" aria-label="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+          <button type="button" class="zoom-btn" id="twin-zoom-reset" aria-label="Reset zoom"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10a5.5 5.5 0 1 0 1.6-3.9M4.5 3.5v3.2h3.2"/></svg></button>
+        </div>
+        <div class="map-tip" id="twin-tip" hidden></div>
+        <dl class="viz-hud">
+          <div><dt>Storms simulated</dt><dd id="twin-count">0</dd></div>
+          <div><dt>EaR at this hour</dt><dd id="twin-ear">-</dd></div>
+        </dl>
+      </div>
+      <div class="viz-controls">
+        <label class="viz-range" for="twin-hour">Hour <input type="range" id="twin-hour" min="1" max="24" step="1" value="6"><output id="twin-hour-out" for="twin-hour">6 h</output></label>
+        <fieldset class="segmented segmented-light"><legend class="visually-hidden">Backup strategy</legend>
+          <input type="radio" id="twin-today" name="twin-mode" value="today" checked><label for="twin-today">Today's backup</label>
+          <input type="radio" id="twin-beacon" name="twin-mode" value="beacon"><label for="twin-beacon">With BEACON</label>
+        </fieldset>
+        <button type="button" class="btn btn-ghost btn-small" id="twin-restart">Run again</button>
+      </div>
+      <div class="scale-legend" aria-hidden="true"><span>0%</span><span class="scale-bar"></span><span>100% chance of no 999 access</span></div>
+      <canvas id="twin-fan" class="viz-chart" role="img" aria-label="Fan chart of the share of people without 999 across storms, with the 95th percentile highlighted"></canvas>
+    </div>
+  </div>
+</section>
+
+{% set v = visuals['outage-control'] %}
+<section class="section section-tint viz-section" id="{{ v.id }}" aria-labelledby="{{ v.id }}-title">
+  <div class="wrap viz-grid">
+    {{ aside(v) }}
+    <div class="viz-stage">
+      <div class="viz-frame viz-dark"><canvas id="control-sites" role="img" aria-label="Three copies of one mast site under three strategies, showing active radio layers, covered homes and battery charge"></canvas></div>
+      <div class="viz-controls">
+        <button type="button" class="btn btn-small btn-ink" id="control-play" aria-pressed="true">Pause</button>
+        <label class="viz-range" for="control-time">Time <input type="range" id="control-time" min="0" max="10" step="0.05" value="0"><output id="control-time-out" for="control-time">0.0 h</output></label>
+      </div>
+      <p class="viz-event"><strong>BEACON controller:</strong> <span id="control-events">Waiting for the outage</span></p>
+      <canvas id="control-chart" class="viz-chart" role="img" aria-label="Battery charge and share of homes covered over ten hours for the three strategies"></canvas>
+      <dl class="viz-stats">
+        <div><dt>Coverage above the floor until</dt><dd><span class="key-line key-signal"></span>Always on <strong id="control-floor-always">-</strong></dd></div>
+        <div><dt>&nbsp;</dt><dd><span class="key-line key-slate"></span>Rule-based sleep <strong id="control-floor-rule">-</strong></dd></div>
+        <div><dt>&nbsp;</dt><dd><span class="key-line key-green"></span>BEACON <strong id="control-floor-beacon">-</strong></dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+{% set v = visuals['co-planning'] %}
+<section class="section viz-section" id="{{ v.id }}" aria-labelledby="{{ v.id }}-title">
+  <div class="wrap viz-grid">
+    {{ aside(v) }}
+    <div class="viz-stage">
+      <div class="viz-frame viz-dark"><canvas id="coplan-net" role="img" aria-label="Three operators exchange area totals and prices with a coordinator"></canvas></div>
+      <div class="viz-controls">
+        <fieldset class="segmented segmented-light"><legend class="visually-hidden">Privacy noise</legend>
+          <input type="radio" id="noise-0" name="coplan-noise" value="0" checked><label for="noise-0">No privacy noise</label>
+          <input type="radio" id="noise-1" name="coplan-noise" value="0.15"><label for="noise-1">Some noise</label>
+          <input type="radio" id="noise-2" name="coplan-noise" value="0.4"><label for="noise-2">Strong noise</label>
+        </fieldset>
+        <button type="button" class="btn btn-ghost btn-small" id="coplan-run">Run again</button>
+      </div>
+      <p class="viz-event" id="coplan-status" aria-live="polite">Round 0</p>
+      <canvas id="coplan-chart" class="viz-chart" role="img" aria-label="Planned backup per area by operator, and the plan gap falling with each coordination round"></canvas>
+      <p class="viz-legend"><span class="key-dot op-a"></span>Operator A <span class="key-dot op-b"></span>Operator B <span class="key-dot op-c"></span>Operator C</p>
+    </div>
+  </div>
+</section>
+
+{% set v = visuals['storm-replay'] %}
+<section class="section section-tint viz-section" id="{{ v.id }}" aria-labelledby="{{ v.id }}-title">
+  <div class="wrap viz-grid">
+    {{ aside(v) }}
+    <div class="viz-stage">
+      <div class="viz-frame viz-dark"><canvas id="replay-map" role="img" aria-label="Synthetic region during a three-day storm, hour by hour"></canvas></div>
+      <div class="viz-controls">
+        <button type="button" class="btn btn-small btn-ink" id="replay-play" aria-pressed="true">Pause</button>
+        <label class="viz-range" for="replay-time">Time <input type="range" id="replay-time" min="0" max="72" step="0.5" value="0"><output id="replay-time-out" for="replay-time">Hour 0</output></label>
+        <fieldset class="segmented segmented-light"><legend class="visually-hidden">Map shows</legend>
+          <input type="radio" id="replay-today" name="replay-mode" value="today" checked><label for="replay-today">Today's backup</label>
+          <input type="radio" id="replay-beacon" name="replay-mode" value="beacon"><label for="replay-beacon">With BEACON</label>
+        </fieldset>
+      </div>
+      <dl class="viz-stats viz-stats-3">
+        <div><dt><span class="key-line key-slate"></span>Homes without mains</dt><dd id="replay-stat-grid">-</dd></div>
+        <div><dt><span class="key-line key-signal"></span>No 999, today's backup</dt><dd id="replay-stat-today">-</dd></div>
+        <div><dt><span class="key-line key-ink"></span>No 999, with BEACON</dt><dd id="replay-stat-beacon">-</dd></div>
+      </dl>
+      <canvas id="replay-chart" class="viz-chart" role="img" aria-label="Share of homes without mains power and without 999 access over 72 hours"></canvas>
+      <p class="viz-event" id="replay-summary"></p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/region.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/panzoom.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/viz-common.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/viz-twin.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/viz-control.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/viz-coplan.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/viz-replay.js') }}" defer></script>
+{% endblock %}

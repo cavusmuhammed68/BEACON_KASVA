@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, area %}
+{% block title %}Work with us{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div class="wrap">
+    <h1>Work with us</h1>
+    <p class="lead">BEACON is built to be used by the organisations that keep the UK connected. Partners shape the research questions, see results first and help us test them on real data and equipment.</p>
+  </div>
+</header>
+
+<section class="section" aria-labelledby="value-title">
+  <div class="wrap">
+    <h2 id="value-title" class="section-title">What partners gain, and what we would ask</h2>
+    <div class="table-scroll">
+      <table class="plain-table sector-table">
+        <thead><tr><th scope="col">Sector</th><th scope="col">What you gain</th><th scope="col">What we would ask</th></tr></thead>
+        <tbody>{% for s in sectors %}<tr><th scope="row">{{ s.name }}</th><td>{{ s.gain }}</td><td>{{ s.ask }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <h3 class="small-heading">Ways to take part</h3>
+    <dl class="engagement">
+      {% for e in engagement %}<div><dt>{{ e.name }}</dt><dd>{{ e.detail }}</dd></div>{% endfor %}
+    </dl>
+  </div>
+</section>
+
+<section class="section section-tint" id="letter" aria-labelledby="letter-title">
+  <div class="wrap letter-grid">
+    <div>
+      <h2 id="letter-title" class="section-title">Draft a letter of support</h2>
+      <p class="prose-lead">Answer a few questions and get a draft letter you can edit, put on letterhead and sign. Nothing you type is stored by this builder.</p>
+      <form class="form" id="letter-form" method="post" action="{{ url_for('partners.letter') }}" novalidate>
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        {% if errors %}<div class="form-errors" role="alert"><p>Check the highlighted answers: {{ errors|length }} need attention.</p></div>{% endif %}
+        <fieldset>
+          <legend>Your organisation</legend>
+          {{ field("organisation", "Organisation name", form, errors, required=True, maxlength=120, autocomplete="organization") }}
+          <div class="field">
+            <label for="f-sector">Sector</label>
+            <select id="f-sector" name="sector">
+              {% for key, label in sector_labels.items() %}<option value="{{ key }}"{% if form.get('sector') == key %} selected{% endif %}>{{ label[0]|upper ~ label[1:] }}</option>{% endfor %}
+            </select>
+          </div>
+          {{ area("motivation", "Why does this problem matter to you?", form, errors, hint="One or two sentences in your own words make a letter much stronger.") }}
+        </fieldset>
+        <fieldset>
+          <legend>What you could offer</legend>
+          <label class="check"><input type="checkbox" name="advisory" {% if form.get('advisory') %}checked{% endif %}> A seat on the advisory board</label>
+          {{ field("data_offer", "Data you could share under agreement", form, errors, hint="For example: aggregated backup-hours for 500 sites in one region.", maxlength=240) }}
+          {{ field("equipment", "Equipment, facilities or test time", form, errors, maxlength=240) }}
+          <div class="field-row">
+            {{ field("staff_days", "Staff time, in days over the project", form, errors, type="number", inputmode="numeric") }}
+            {{ field("cash", "Cash contribution, in pounds", form, errors, type="number", inputmode="numeric") }}
+          </div>
+          {{ field("inkind_value", "Estimated total value of your contribution, in pounds", form, errors, type="number", inputmode="numeric", hint="Include staff time at your usual day rate.") }}
+          {{ area("benefits", "How would you use BEACON's results?", form, errors) }}
+        </fieldset>
+        <fieldset>
+          <legend>Signatory</legend>
+          {{ field("contact_name", "Name", form, errors, required=True, maxlength=80, autocomplete="name") }}
+          {{ field("contact_role", "Job title", form, errors, required=True, maxlength=80, autocomplete="organization-title") }}
+          {{ field("email", "Email", form, errors, type="email", maxlength=120, autocomplete="email") }}
+        </fieldset>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit" name="action" value="preview">Preview the letter</button>
+          <button class="btn btn-ghost" type="submit" name="action" value="docx">Download as Word</button>
+        </div>
+      </form>
+      <div class="letter-output" id="letter-output" hidden>
+        <div class="paper" id="letter-paper"></div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="button" id="letter-download-doc">Download for Word</button>
+          <button class="btn btn-ghost" type="button" id="letter-download-txt">Download as text</button>
+        </div>
+      </div>
+    </div>
+    <aside class="checklist" aria-labelledby="checklist-title">
+      <h3 id="checklist-title">What makes a strong letter</h3>
+      <ul class="ticks">{% for item in checklist %}<li>{{ item }}</li>{% endfor %}</ul>
+      <p class="hint">Check the current UKRI guidance for the call before you sign; requirements can change between funding rounds.</p>
+    </aside>
+  </div>
+</section>
+
+<section class="section" id="interest" aria-labelledby="interest-title">
+  <div class="wrap reading">
+    <h2 id="interest-title" class="section-title">Register your interest</h2>
+    <p class="prose-lead">Not ready for a letter yet? Tell us how you would like to be involved and we will get in touch.</p>
+    {% if site_mode == 'server' %}
+    <form class="form" method="post" action="{{ url_for('partners.interest') }}" novalidate>
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      {% if interest_errors %}<div class="form-errors" role="alert"><p>Check the highlighted answers: {{ interest_errors|length }} need attention.</p></div>{% endif %}
+      <div class="field-row">
+        {{ field("name", "Your name", interest_form, interest_errors, required=True, maxlength=80, autocomplete="name") }}
+        {{ field("organisation", "Organisation", interest_form, interest_errors, required=True, maxlength=120, autocomplete="organization") }}
+      </div>
+      <div class="field-row">
+        {{ field("role", "Job title", interest_form, interest_errors, maxlength=80, autocomplete="organization-title") }}
+        {{ field("email", "Email", interest_form, interest_errors, type="email", required=True, maxlength=120, autocomplete="email") }}
+      </div>
+      <div class="field">
+        <label for="i-sector">Sector</label>
+        <select id="i-sector" name="sector">{% for key, label in sector_labels.items() %}<option value="{{ key }}">{{ label[0]|upper ~ label[1:] }}</option>{% endfor %}</select>
+      </div>
+      <fieldset>
+        <legend>I am interested in</legend>
+        <div class="check-grid">
+          {% for e in engagement %}<label class="check"><input type="checkbox" name="interests" value="{{ e.name }}"> {{ e.name }}</label>{% endfor %}
+          <label class="check"><input type="checkbox" name="interests" value="Letter of support"> Letter of support</label>
+        </div>
+      </fieldset>
+      {{ area("message", "Anything else we should know?", interest_form, interest_errors, maxlength=1000) }}
+      <p class="hint">We store these details only to contact you about BEACON.</p>
+      <button class="btn btn-primary" type="submit">Send</button>
+    </form>
+    {% else %}
+    <p class="notice">This copy of the site cannot store forms. {% if contact_email %}Email the team at <a href="mailto:{{ contact_email }}?subject=BEACON%20partnership">{{ contact_email }}</a>.{% else %}Contact the investigators through their university pages listed on the team page.{% endif %}</p>
+    {% endif %}
+  </div>
+</section>
+{% if letter_spec_json %}<script type="application/json" id="letter-spec">{{ letter_spec_json }}</script>{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/partners.js') }}" defer></script>{% endblock %}

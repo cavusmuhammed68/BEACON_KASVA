@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_macros.html" import rating %}
+{% block title %}Research{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div class="wrap">
+    <h1>The research case</h1>
+    <p class="lead">Why emergency access fails in long power cuts, what existing work covers, and what BEACON adds.</p>
+  </div>
+</header>
+
+<section class="section" aria-labelledby="problem-title">
+  <div class="wrap reading">
+    <h2 id="problem-title" class="section-title">The problem</h2>
+    <div class="prose">
+      <p>When the grid fails, mobile networks are the public's main route to 999, yet masts depend on mains power and uneven battery backup: only about 20% of UK sites hold at least one hour and about 5% hold six hours or more.{{ cite(1) }} The copper telephone network closes on 31 January 2027, and digital landlines fail without mains or battery, so reliance on mobile networks in power cuts is rising.{{ cite(2) }}</p>
+      <p>Ofcom's June 2026 guidance sets risk-based, site-by-site expectations rather than a fixed number of hours.{{ cite(3) }} One hour of backup at every site was estimated at £0.9bn to £1.8bn, and Ofcom's technical report leaves open how operators should coordinate backup for 999 access, given that emergency calls roam onto any available network.{{ cite(1) }}</p>
+      <p>Operators therefore lack three things: a way to turn correlated grid-outage risk into emergency-access risk, a way to co-plan backup across competitors without exposing site data, and outage-mode control that stretches batteries without losing coverage.</p>
+    </div>
+
+    <h2 class="section-title">Research question</h2>
+    <blockquote class="rq"><p>{{ project.research_question }}</p></blockquote>
+    <p class="rq-guarantee">The guarantee BEACON certifies: <strong>{{ project.guarantee }}</strong>.</p>
+    <p class="download"><a href="{{ url_for('static', filename='docs/BEACON_two_page_outline.pdf') }}">Download the two-page outline (PDF)</a></p>
+  </div>
+</section>
+
+<section class="section section-tint" aria-labelledby="gap-title">
+  <div class="wrap">
+    <h2 id="gap-title" class="section-title">Where the gap is</h2>
+    <p class="prose-lead narrow">Each strand of BEACON has precedents. None of them combines a tail-risk measure of emergency access across operators with correlated grid-outage risk, network-wide co-planning and certified control.</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Gap analysis table, scrolls sideways on small screens">
+      <table class="matrix">
+        <caption class="visually-hidden">Prior work compared with BEACON on seven capabilities</caption>
+        <thead>
+          <tr>
+            <th scope="col">Prior work</th>
+            {% for key, label in positioning.columns %}<th scope="col">{{ label }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in positioning.rows %}
+          <tr>
+            <th scope="row">{{ row.label }}{{ cite(row.ref) }}</th>
+            {% for key, label in positioning.columns %}<td>{{ rating(row.scores.get(key, 0), label) }}</td>{% endfor %}
+          </tr>
+          {% endfor %}
+          <tr class="matrix-beacon">
+            <th scope="row">BEACON</th>
+            {% for key, label in positioning.columns %}<td>{{ rating(positioning.beacon.get(key, 0), label) }}</td>{% endfor %}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note"><span class="rate rate-full" aria-hidden="true"></span>addressed <span class="rate rate-part" aria-hidden="true"></span>partly addressed <span class="rate rate-none" aria-hidden="true"></span>not addressed. Ratings follow each paper's published scope, from a structured search of IEEE Xplore, arXiv and Crossref in November 2026.</p>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="adds-title">
+  <div class="wrap">
+    <h2 id="adds-title" class="section-title">What BEACON adds</h2>
+    <div class="contrib-grid">
+      {% for c in contributions %}
+      <article class="contrib">
+        <p class="wp-tag wp-{{ c.wp|lower }}">{{ c.wp }}</p>
+        <h3>{{ c.title }}</h3>
+        <p>{{ c.text }}</p>
+      </article>
+      {% endfor %}
+    </div>
+    <h2 class="section-title">Objectives</h2>
+    <ol class="objectives">
+      {% for code, text in objectives %}<li><span class="obj-code">{{ code }}</span><span>{{ text }}</span></li>{% endfor %}
+    </ol>
+  </div>
+</section>
+
+<section class="section section-tint" aria-labelledby="ear-title">
+  <div class="wrap reading">
+    <h2 id="ear-title" class="section-title">How Emergency-Access-at-Risk is measured</h2>
+    <div class="prose">
+      <p>For a region and a storm scenario, let <var>L</var>(<var>t</var>) be the share of people who cannot reach 999 on any network at hour <var>t</var> after the grid fails. <var>L</var>(<var>t</var>) is random: it depends on which feeders fail, for how long, and how long each mast's backup lasts.</p>
+    </div>
+    <dl class="formulae">
+      <div><dt>Emergency-Access-at-Risk</dt><dd>EaR<sub>α</sub>(<var>t</var>) = VaR<sub>1-α</sub>[ <var>L</var>(<var>t</var>) ], the loss exceeded in only the worst α share of storms.</dd></div>
+      <div><dt>Tail severity</dt><dd>CVaR<sub>1-α</sub>[ <var>L</var>(<var>t</var>) ], the average loss within that worst α share.</dd></div>
+      <div><dt>Certified guarantee</dt><dd>A plan is certified for horizon <var>T</var> when P( <var>L</var>(<var>T</var>) ≤ ε ) ≥ 1-α: with probability at least 1-α, no more than ε of the population loses 999 access within <var>T</var> hours.</dd></div>
+    </dl>
+    <div class="prose">
+      <p>Because 999 calls roam onto any available network, a home keeps emergency access while any operator's mast in range is alive. EaR therefore rewards coordination: hardening one well-chosen mast per area can protect more people than spreading the same battery budget over every mast.</p>
+      <p><a href="{{ url_for('pages.ear_lab') }}">Explore this in the EaR Lab</a>, which runs an illustrative version of the model.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

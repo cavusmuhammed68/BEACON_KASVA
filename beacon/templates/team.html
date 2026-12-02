@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Team{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div class="wrap">
+    <h1>Team</h1>
+    <p class="lead">BEACON joins three research groups across two universities: AI and digital twins, 6G and satellite-terrestrial networks, and distribution and multi-vector energy systems. Each leads one work package; all three lead validation.</p>
+  </div>
+</header>
+
+<section class="section" aria-label="Investigators">
+  <div class="wrap people">
+    {% for inv in investigators %}
+    <article class="person" id="{{ inv.key }}">
+      <span class="monogram monogram-lg monogram-{{ inv.key }}" aria-hidden="true">{{ inv.initials }}</span>
+      <div class="person-body">
+        <h2 class="person-title">{{ inv.name }}</h2>
+        <p class="person-inst">{{ inv.institution }}</p>
+        <p class="person-role">{{ inv.beacon_role }}</p>
+        <div class="person-lists">
+          <div><h3 class="small-heading">Expertise</h3>
+          <ul class="ticks">{% for e in inv.expertise %}<li>{{ e }}</li>{% endfor %}</ul></div>
+          <div><h3 class="small-heading">Selected record</h3>
+          <ul class="ticks">{% for r in inv.record %}<li>{{ r }}</li>{% endfor %}</ul></div>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section section-tint" aria-labelledby="roles-title">
+  <div class="wrap split">
+    <div class="split-lead">
+      <h2 id="roles-title" class="section-title">Who leads what</h2>
+      <p class="prose-lead">Every work package has a clear lead and at least one other investigator working in it, so no part of the programme depends on a single person.</p>
+    </div>
+    <div class="table-scroll">
+      <table class="matrix roles">
+        <caption class="visually-hidden">Planned roles of each investigator in each work package</caption>
+        <thead><tr><th scope="col">Investigator</th>{% for wp in matrix.work_packages %}<th scope="col">{{ wp }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in matrix.rows %}
+          {% set inv = investigators|selectattr('key', 'equalto', row.key)|first %}
+          <tr>
+            <th scope="row">{{ inv.name }}</th>
+            {% for wp in matrix.work_packages %}
+            {% set role = row.roles.get(wp, '') %}
+            <td>{% if role == 'lead' %}<span class="role role-lead">Lead</span>{% elif role == 'core' %}<span class="role role-core">Core</span>{% else %}<span class="role role-none" aria-label="No planned role">-</span>{% endif %}</td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="record-title">
+  <div class="wrap split">
+    <div class="split-lead">
+      <h2 id="record-title" class="section-title">A partnership that already delivers</h2>
+      <p class="prose-lead">Durham and Northumbria share a record of funded projects in power and communications, and the three BEACON investigators already publish together.</p>
+    </div>
+    <div>
+      <ul class="records">
+        {% for p in track_record %}
+        <li><span class="record-name">{{ p.name }}</span><span class="record-meta">{{ p.funder }}{% if p.id %}, {{ p.id }}{% endif %}</span><span class="record-topic">{{ p.topic }}</span></li>
+        {% endfor %}
+      </ul>
+      <h3 class="small-heading">Joint publication</h3>
+      {% for j in joint %}
+      <p class="citation">{{ j.authors }}, “{{ j.title }},” {{ j.venue }}. <a href="https://doi.org/{{ j.doi }}" rel="noopener">doi:{{ j.doi }}</a></p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-tint" aria-labelledby="how-title">
+  <div class="wrap reading">
+    <h2 id="how-title" class="section-title">How we will work together</h2>
+    <ul class="ticks ticks-lg">{% for c in collaboration %}<li>{{ c }}</li>{% endfor %}</ul>
+    <h3 class="small-heading">Institutions</h3>
+    <ul class="ticks">{% for i in institutions %}<li><strong>{{ i.name }}</strong>, {{ i.city }}: {{ i.role }}.</li>{% endfor %}</ul>
+  </div>
+</section>
+{% endblock %}

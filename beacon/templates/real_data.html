@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Real UK data{% endblock %}
+{% set s = live.summary %}
+{% block content %}
+<header class="page-header">
+  <div class="wrap">
+    <h1>Real UK data</h1>
+    <p class="lead">Power cuts happening now, read from the open data portals of three distribution network operators, and the historic outage archives that show how long real power cuts last. Nothing on this page is synthetic.</p>
+    <ul class="source-status" aria-label="Data sources">
+      {% for src in live.sources %}
+      <li class="status-{{ src.status }}"><span class="status-dot" aria-hidden="true"></span><strong>{{ src.dno }}</strong>
+        {% if src.status == 'live' and site_mode != 'static' %}live, read {{ src.fetched_at[11:16] if src.fetched_at else '' }} UTC{% elif src.status == 'live' %}read {{ src.fetched_at[:10] }} {{ src.fetched_at[11:16] }} UTC (static copy){% else %}snapshot of {{ src.fetched_at[:10] if src.fetched_at else 'unknown date' }} {{ src.fetched_at[11:16] if src.fetched_at else '' }} UTC{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</header>
+
+<section class="section" aria-labelledby="now-title">
+  <div class="wrap">
+    <h2 id="now-title" class="section-title">Power cuts right now</h2>
+    <p class="narrow">Unplanned power cuts in the Northern Powergrid, UK Power Networks and National Grid Electricity Distribution areas, which together cover most of England and Wales. <span id="live-updated">{% if site_mode != 'static' %}The page refreshes these figures every five minutes.{% endif %}</span></p>
+    <dl class="kpis" id="live-kpis">
+      <div class="kpi"><dt>Unplanned power cuts</dt><dd id="kpi-unplanned">{{ s.unplanned }}</dd></div>
+      <div class="kpi"><dt>Customers off supply</dt><dd id="kpi-customers">{{ '{:,}'.format(s.customers_off) }}</dd></div>
+      <div class="kpi kpi-alert"><dt>Already longer than 1 hour</dt><dd id="kpi-1h">{{ s.over_1h }}{% if s.timed %} <small>({{ (100 * s.over_1h / s.timed)|round|int }}%)</small>{% endif %}</dd>
+        <p class="kpi-note">About 80% of UK mast sites hold less than 1 hour of battery backup {{ cite(1) }}.</p></div>
+      <div class="kpi kpi-alert"><dt>Already longer than 6 hours</dt><dd id="kpi-6h">{{ s.over_6h }}{% if s.timed %} <small>({{ (100 * s.over_6h / s.timed)|round|int }}%)</small>{% endif %}</dd>
+        <p class="kpi-note">About 95% of sites hold less than 6 hours {{ cite(1) }}.</p></div>
+    </dl>
+
+    <div class="real-grid">
+      <div class="viz-stage">
+        <div class="viz-frame viz-dark real-map-frame">
+          <canvas id="real-map" tabindex="0" role="img" aria-label="Map of England and Wales with each current power cut drawn as a circle sized by customers off supply"></canvas>
+          <div class="map-zoom" role="group" aria-label="Map zoom">
+            <button type="button" class="zoom-btn" id="real-zoom-in" aria-label="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
+            <button type="button" class="zoom-btn" id="real-zoom-out" aria-label="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+            <button type="button" class="zoom-btn" id="real-zoom-reset" aria-label="Reset zoom"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10a5.5 5.5 0 1 0 1.6-3.9M4.5 3.5v3.2h3.2"/></svg></button>
+          </div>
+          <div class="map-tip" id="real-tip" hidden></div>
+        </div>
+        <div class="viz-controls">
+          <label class="check-pill"><input type="checkbox" id="show-planned"> Show planned work</label>
+          {% for src in live.sources %}<label class="check-pill"><input type="checkbox" class="dno-filter" value="{{ src.key }}" checked> {{ src.dno }}</label>{% endfor %}
+        </div>
+        <p class="map-legend-row"><span class="dot-key k1"></span>under 1 h so far <span class="dot-key k2"></span>1 to 6 h <span class="dot-key k3"></span>over 6 h <span class="dot-key k0"></span>planned work. Circle size shows customers off supply.</p>
+      </div>
+      <div>
+        <h3 class="small-heading">Unplanned power cuts by time off supply so far</h3>
+        <canvas id="real-hist" class="viz-chart" role="img" aria-label="Number of current unplanned power cuts by how long they have lasted so far"></canvas>
+        <p class="small-print">Dashed lines: at 1 h a power cut has outlasted the battery backup of about 80% of UK mast sites, at 6 h about 95% {{ cite(1) }}. Time so far, not final duration: these power cuts are still running, so their final durations will be longer.</p>
+        <h3 class="small-heading">Longest power cuts still running</h3>
+        <div class="table-scroll">
+          <table class="data-table" id="longest-table">
+            <thead><tr><th scope="col">Network</th><th scope="col">Area</th><th scope="col">Customers</th><th scope="col">So far</th></tr></thead>
+            <tbody>
+              {% for r in live.records if not r.planned %}{% if loop.index <= 8 %}
+              <tr><td>{{ r.dno }}</td><td>{{ r.region|title }}</td><td>{{ r.customers }}</td><td>{{ '%.1f'|format(r.elapsed_h or 0) }} h</td></tr>
+              {% endif %}{% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="small-print">Data quality: {{ s.excluded_no_customers }} open records with nobody off supply and {{ s.excluded_stale }} record(s) open for more than seven days are left out, because they are almost always stale entries in the feeds.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tint" aria-labelledby="history-title">
+  <div class="wrap">
+    <h2 id="history-title" class="section-title">How long real power cuts last</h2>
+    {% if historic %}
+    <p class="narrow">Computed from the historic outage archives in the <code>data</code> folder, weighted by customers: each customer interruption counts once.</p>
+    {% for h in historic %}
+    <article class="history-card">
+      <header><h3>{{ h.dno }}</h3><p class="small-print">{{ h.file }}: {{ '{:,}'.format(h.rows) }} records{% if h.period[0] %}, {{ h.period[0] }} to {{ h.period[1] }}{% endif %}, {{ '{:,}'.format(h.customers) }} customer interruptions</p></header>
+      {% if h.has_durations %}
+      <dl class="kpis">
+        {% for t in ['1', '3', '6', '24'] %}<div class="kpi"><dt>Longer than {{ t }} h</dt><dd>{{ (100 * h.share_over[t])|round(1) }}%</dd></div>{% endfor %}
+      </dl>
+      <p>Median interruption {{ h.median_h }} h; one in ten lasts longer than {{ h.p90_h }} h; one in a hundred longer than {{ h.p99_h }} h.</p>
+      <canvas class="viz-chart history-chart" data-index="{{ loop.index0 }}" role="img" aria-label="Share of customer interruptions lasting longer than each duration, with Ofcom's mast backup thresholds"></canvas>
+      {% if h.events %}
+      <h4 class="small-heading">Largest exceptional events (for example storms)</h4>
+      <div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Event</th><th scope="col">Started</th><th scope="col">Customer interruptions</th><th scope="col">Longest</th></tr></thead><tbody>
+      {% for e in h.events %}<tr><td>{{ e.id }}</td><td>{{ e.start or '' }}</td><td>{{ '{:,}'.format(e.customers) }}</td><td>{{ e.longest_h }} h</td></tr>{% endfor %}
+      </tbody></table></div>
+      {% endif %}
+      {% else %}
+      <p>This archive records faults without restoration times, so it shows how often and why power cuts happen rather than how long they last.</p>
+      {% if h.causes %}<p class="small-print">Main causes by customers interrupted: {% for c in h.causes[:5] %}{{ c[0] }} ({{ '{:,}'.format(c[1]) }}){% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+      {% endif %}
+    </article>
+    {% endfor %}
+    {% else %}
+    <p class="narrow">Four DNO archives record more than a million real interruptions, with start and restoration times, customers affected and storm flags. They are open data (CC BY 4.0), but the portals ask for a free account before download. Put the CSV files in the project's <code>data</code> folder and this section fills in automatically.</p>
+    {% endif %}
+    <h3 class="small-heading">Historic archives</h3>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead><tr><th scope="col">Network operator</th><th scope="col">Dataset</th><th scope="col">Records</th><th scope="col">What it gives</th><th scope="col">Links</th></tr></thead>
+        <tbody>
+          {% for src in historic_sources %}
+          <tr><td>{{ src.dno }}</td><td>{{ src.title }}</td><td>{{ src.records }}</td><td>{{ src.gives }}</td>
+            <td><a href="{{ src.page }}" rel="noopener" target="_blank">Dataset page</a><br><a href="{{ src.csv }}" rel="noopener" target="_blank">CSV export</a></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="small-print">Download by hand: sign in on the portal, open the Export tab and choose CSV. Or create a free API key in your portal account and run <code>manage.py fetch-historic</code>, as described in <code>data/README.txt</code>.</p>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="licence-title">
+  <div class="wrap narrow">
+    <h2 id="licence-title" class="section-title">Sources and licences</h2>
+    <ul class="ticks">
+      {% for src in live_sources %}<li>Contains data from {{ src.dno }}, <a href="{{ src.page }}" rel="noopener" target="_blank">live power cuts</a>, under the {{ src.licence }}.</li>{% endfor %}
+      <li>Historic archives: SP Electricity North West, UK Power Networks and SP Energy Networks open data, CC BY 4.0.</li>
+      <li>Map outline: Office for National Statistics, Countries (December 2023) Boundaries UK BUC. Contains OS data &copy; Crown copyright and database right 2023, Open Government Licence v3.0.</li>
+      <li>Battery backup shares of mast sites: Ofcom {{ cite(1) }}.</li>
+    </ul>
+    <p class="small-print">The DNO feeds report where electricity is off. They do not say which mobile masts are affected or how much backup those masts hold; operators hold that data, and obtaining it under agreement is part of WP1.</p>
+  </div>
+</section>
+<script type="application/json" id="live-data">{{ live_json }}</script>
+<script type="application/json" id="uk-outline">{{ outline_json }}</script>
+<script type="application/json" id="historic-data">{{ historic_json }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/panzoom.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/viz-common.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/real-data.js') }}" defer></script>
+{% endblock %}

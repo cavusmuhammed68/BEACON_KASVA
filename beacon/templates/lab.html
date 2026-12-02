@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}EaR Lab{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div class="wrap">
+    <h1>EaR Lab</h1>
+    <p class="lead">Change the storm, the backup budget and the rules, and see how many people could lose 999 access hour by hour. Every strategy runs on the same simulated storms, so the differences come from the strategy alone.</p>
+    <p class="notice">This lab runs an illustrative model on a synthetic region whose battery backup matches the national shares Ofcom reported.{{ cite(1) }} It shows how the method works; it is not a result for any real network.</p>
+  </div>
+</header>
+
+<section class="section lab" aria-label="EaR simulator">
+  <div class="wrap lab-grid">
+    <form id="lab-form" class="lab-controls" aria-describedby="lab-help" novalidate>
+      <p id="lab-help" class="visually-hidden">Results update automatically when you change a setting.</p>
+      <div class="field">
+        <label for="scenario">Start from a scenario</label>
+        <select id="scenario" name="scenario">
+          <option value="custom">Custom</option>
+          <option value="winter-storm" data-severity="0.8" data-correlation="0.7">Major winter storm</option>
+          <option value="local-fault" data-severity="0.3" data-correlation="0.2">Local network fault</option>
+          <option value="national-stress" data-severity="0.95" data-correlation="0.85">Prolonged national stress</option>
+        </select>
+      </div>
+      <fieldset class="control-group">
+        <legend>Storm</legend>
+        <div class="range-field"><label for="severity">Severity</label><output for="severity" id="o-severity"></output>
+          <input type="range" id="severity" name="severity" min="0" max="1" step="0.05" value="{{ defaults.severity }}"></div>
+        <div class="range-field"><label for="correlation">How widespread (correlation)</label><output for="correlation" id="o-correlation"></output>
+          <input type="range" id="correlation" name="correlation" min="0" max="0.9" step="0.05" value="{{ defaults.correlation }}"></div>
+      </fieldset>
+      <fieldset class="control-group">
+        <legend>Response</legend>
+        <div class="range-field"><label for="budget_hours">Extra backup budget, hours per mast</label><output for="budget_hours" id="o-budget_hours"></output>
+          <input type="range" id="budget_hours" name="budget_hours" min="0" max="12" step="0.5" value="{{ defaults.budget_hours }}"></div>
+        <div class="range-field"><label for="stretch">Battery stretch from outage-mode control</label><output for="stretch" id="o-stretch"></output>
+          <input type="range" id="stretch" name="stretch" min="1" max="2.5" step="0.05" value="{{ defaults.stretch }}"></div>
+        <label class="check"><input type="checkbox" name="roaming" id="roaming" {% if defaults.roaming %}checked{% endif %}> Emergency roaming between operators</label>
+        <label class="check"><input type="checkbox" name="priority_restoration" id="priority_restoration" {% if defaults.priority_restoration %}checked{% endif %}> Priority restoration for designated masts</label>
+      </fieldset>
+      <fieldset class="control-group">
+        <legend>Guarantee</legend>
+        <div class="range-field"><label for="target_hours">Horizon T, hours</label><output for="target_hours" id="o-target_hours"></output>
+          <input type="range" id="target_hours" name="target_hours" min="1" max="24" step="1" value="{{ defaults.target_hours }}"></div>
+        <div class="range-field"><label for="tolerance">Tolerance ε, share of people</label><output for="tolerance" id="o-tolerance"></output>
+          <input type="range" id="tolerance" name="tolerance" min="0" max="20" step="1" value="{{ (defaults.tolerance * 100)|round|int }}"></div>
+        <div class="range-field"><label for="alpha">Tail level α</label><output for="alpha" id="o-alpha"></output>
+          <input type="range" id="alpha" name="alpha" min="1" max="20" step="1" value="{{ (defaults.alpha * 100)|round|int }}"></div>
+      </fieldset>
+      <button type="button" class="btn btn-ghost btn-small" id="lab-reset">Reset settings</button>
+    </form>
+
+    <div class="lab-results" aria-live="polite" aria-busy="false" id="lab-results">
+      <p class="lab-static-note" id="lab-static-note" hidden>This copy of the site has no Python server, so it shows the closest precomputed scenario for severity, correlation and roaming. Run the Python site for live results.</p>
+      <p class="lab-error" id="lab-error" hidden></p>
+      <dl class="kpis">
+        <div class="kpi"><dt>People without 999 at hour <span data-bind="T">T</span>, worst <span data-bind="alpha">5</span>% of storms, today</dt><dd id="kpi-base">-</dd></div>
+        <div class="kpi"><dt>The same with BEACON</dt><dd id="kpi-beacon">-</dd></div>
+        <div class="kpi"><dt>Reduction</dt><dd id="kpi-reduction">-</dd></div>
+        <div class="kpi"><dt>Guarantee with BEACON</dt><dd id="kpi-guarantee">-</dd></div>
+      </dl>
+
+      <figure class="chart-figure">
+        <figcaption><span class="chart-title">Emergency-Access-at-Risk over the first <span data-bind="H">24</span> hours</span>
+          <span class="chart-sub">Share of people without 999 access in the worst <span data-bind="alpha">5</span>% of storms</span></figcaption>
+        <div class="chart" id="chart-ear"></div>
+      </figure>
+
+      <figure class="chart-figure">
+        <figcaption><span class="chart-title">How storms spread out at hour <span data-bind="T">T</span></span>
+          <span class="chart-sub">Share of simulated storms by the share of people without 999 access</span></figcaption>
+        <div class="chart chart-short" id="chart-hist"></div>
+      </figure>
+
+      <div class="table-scroll">
+        <table class="plain-table lab-table" id="lab-table">
+          <caption>Results at hour <span data-bind="T">T</span></caption>
+          <thead><tr><th scope="col">Strategy</th><th scope="col">EaR</th><th scope="col">CVaR</th><th scope="col">P(loss ≤ ε)</th><th scope="col">Guarantee</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p><button type="button" class="btn btn-ghost btn-small" id="lab-csv" disabled>Download results as CSV</button></p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tint" aria-labelledby="model-title">
+  <div class="wrap reading">
+    <h2 id="model-title" class="section-title">How the model works</h2>
+    <ul class="assumptions">
+      <li>A synthetic region of 48 areas, each served by one mast from each of three operators with market shares of 38%, 33% and 29%.</li>
+      <li>Battery backup follows the national shares: 80% of masts under one hour, 15% between one and six hours, 5% over six hours.{{ cite(1) }}</li>
+      <li>Loss of mains and outage duration are correlated through a storm-wide factor, an area factor and a mast factor (a one-factor Gaussian copula); durations are lognormal.</li>
+      <li>Strategies: today's backup; the same extra budget spread over every mast; BEACON co-planning, which hardens one designated mast per area in proportion to its population and exposure; and co-planning plus outage-mode control, which stretches every battery and gives designated masts priority restoration.</li>
+      <li>EaR is the share of people without 999 access in the worst α share of 600 simulated storms; the guarantee holds when P(L(T) ≤ ε) ≥ 1-α.</li>
+    </ul>
+    <p>The Python source is in <code>beacon/models/ear.py</code>. The same model is available as JSON at <code>/api/ear</code> when the site runs on its Python server.</p>
+  </div>
+</section>
+{% if presets_json %}<script type="application/json" id="ear-presets">{{ presets_json }}</script>{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/lab.js') }}" defer></script>
+{% endblock %}

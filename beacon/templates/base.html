@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ project.acronym }}{% endblock %} | BEACON: keeping 999 alive in power cuts</title>
+  <meta name="description" content="{% block description %}BEACON is a proposed research programme from Northumbria University and Durham University to keep 999 emergency access alive on UK mobile networks during long power cuts.{% endblock %}">
+  <meta name="theme-color" content="#0F1C2E">
+  <meta property="og:title" content="BEACON: keeping 999 alive in power cuts">
+  <meta property="og:description" content="AI digital twins and multi-operator planning to keep UK 999 access alive in power cuts.">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  {% if site_mode == 'server' %}<link rel="preload" href="{{ url_for('static', filename='fonts/BarlowSemiCondensed-600.woff2') }}" as="font" type="font/woff2" crossorigin>{% endif %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/beacon.css') }}">
+</head>
+<body class="page-{{ page_id }}" data-mode="{{ site_mode }}" data-root="{{ url_for('pages.home') }}" data-contact="{{ contact_email }}">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="{{ url_for('pages.home') }}">
+        {% include "_logo.html" %}
+        <span class="brand-text"><span class="brand-name">BEACON</span><span class="brand-sub">Keeping 999 alive in power cuts</span></span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav id="site-nav" class="site-nav" aria-label="Main">
+        <ul>
+          {% for endpoint, label in navigation %}
+          <li><a href="{{ url_for(endpoint) }}"{% if endpoint == 'pages.partners' %} class="nav-cta"{% endif %}{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ label }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-about">
+        <a class="brand brand-footer" href="{{ url_for('pages.home') }}">{% include "_logo.html" %}<span class="brand-name">BEACON</span></a>
+        <p>{{ project.title }}. A proposed {{ project.duration_months }}-month research programme of Northumbria University and Durham University.</p>
+        <p class="footer-status">{{ project.status }}.</p>
+      </div>
+      <nav class="footer-nav" aria-label="Footer">
+        <h2 class="footer-heading">Explore</h2>
+        <ul>
+          {% for endpoint, label in footer_navigation %}<li><a href="{{ url_for(endpoint) }}">{{ label }}</a></li>{% endfor %}
+        </ul>
+      </nav>
+      <div class="footer-note">
+        <h2 class="footer-heading">About the figures</h2>
+        <p>Facts about the UK context cite public sources on the references page. The EaR Lab and the map on the home page use a synthetic model to illustrate the method; they are not results from any operator's network.</p>
+        {% if contact_email %}<p>Contact: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>{% endif %}
+      </div>
+    </div>
+    <div class="wrap footer-legal">
+      <p>Typefaces: Barlow and Source Serif 4, SIL Open Font Licence.</p>
+    </div>
+  </footer>
+  <script src="{{ url_for('static', filename='js/site.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

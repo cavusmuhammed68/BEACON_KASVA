@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Work programme{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div class="wrap">
+    <h1>Work programme</h1>
+    <p class="lead">{{ project.duration_months }} months, four work packages. WP2 and WP3 run in parallel with equal weight: four tasks, 24 months and one researcher each.</p>
+  </div>
+</header>
+
+<section class="section" aria-label="Timeline">
+  <div class="wrap">
+    <div class="gantt-wrap" tabindex="0" role="region" aria-label="Timeline chart, scrolls sideways on small screens">{{ gantt }}</div>
+  </div>
+</section>
+
+{% for wp in work_packages %}
+<section class="section wp-section {% if loop.index is even %}section-tint{% endif %}" id="{{ wp.id|lower }}" aria-labelledby="{{ wp.id|lower }}-title">
+  <div class="wrap wp-grid">
+    <div class="wp-head">
+      <p class="wp-tag wp-{{ wp.id|lower }}">{{ wp.id }}</p>
+      <h2 id="{{ wp.id|lower }}-title">{{ wp.title }}</h2>
+      <dl class="wp-meta">
+        <div><dt>Lead</dt><dd>{{ leads[wp.lead] }}</dd></div>
+        <div><dt>Months</dt><dd>{{ wp.start }} to {{ wp.end }}</dd></div>
+      </dl>
+      <p class="wp-summary">{{ wp.summary }}</p>
+    </div>
+    <div class="wp-body">
+      <h3 class="visually-hidden">Tasks</h3>
+      <ol class="tasks">
+        {% for code, text in wp.tasks %}<li><span class="task-code">{{ code }}</span><p>{{ text }}</p></li>{% endfor %}
+      </ol>
+      <h3 class="small-heading">Deliverables</h3>
+      <ul class="deliverables">
+        {% for code, title, month in wp.deliverables %}<li><span class="task-code">{{ code }}</span>{{ title }}<span class="month">Month {{ month }}</span></li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+{% endfor %}
+
+<section class="section" aria-labelledby="risk-title">
+  <div class="wrap">
+    <h2 id="risk-title" class="section-title">Risks and how we manage them</h2>
+    <div class="table-scroll">
+      <table class="plain-table">
+        <thead><tr><th scope="col">Risk</th><th scope="col">Mitigation</th></tr></thead>
+        <tbody>{% for risk, mitigation in risks %}<tr><th scope="row">{{ risk }}</th><td>{{ mitigation }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <h2 class="section-title">Data and ethics</h2>
+    <p class="prose-lead narrow">{{ data_statement }}</p>
+  </div>
+</section>
+{% endblock %}

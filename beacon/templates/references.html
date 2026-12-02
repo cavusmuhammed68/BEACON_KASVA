@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}References{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div class="wrap">
+    <h1>References</h1>
+    <p class="lead">Every figure about the UK context on this site comes from one of these sources. Numbers match the citations in the text.</p>
+  </div>
+</header>
+<section class="section">
+  <div class="wrap reading">
+    <ol class="reference-list">
+      {% for ref in references %}
+      <li id="ref-{{ ref.id }}"><span class="ref-num">[{{ ref.id }}]</span><span class="ref-text">{{ ref.text }} {% set href = link(ref) %}{% if href %}<a href="{{ href }}" rel="noopener">{% if ref.doi %}doi:{{ ref.doi }}{% else %}Online{% endif %}</a>{% endif %}</span></li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+{% endblock %}

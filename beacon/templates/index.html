@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <h1 id="hero-title">When the grid fails, 999 should not.</h1>
+      <p class="lead">BEACON gives mobile operators, power distributors and Ofcom the models and tools to keep emergency calls working through long power cuts, and the evidence to put backup power where it saves the most access.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="{{ url_for('pages.partners') }}#letter">Draft a letter of support</a>
+        <a class="btn btn-on-dark" href="{{ url_for('pages.ear_lab') }}">Open the EaR Lab</a>
+      </div>
+      <p class="hero-byline">A proposed {{ project.duration_months }}-month research programme from Northumbria University and Durham University.</p>
+    </div>
+
+    <figure class="hero-map">
+      <div class="map-frame">
+        <canvas id="outage-map" tabindex="0" role="img" aria-label="Animated map: a storm crosses a region, masts switch to battery and some go dark, and homes lose 999 access where every mast in range is dark."></canvas>
+        <div class="map-zoom" role="group" aria-label="Map zoom">
+          <button type="button" class="zoom-btn" id="zoom-in" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
+          <button type="button" class="zoom-btn" id="zoom-out" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+          <button type="button" class="zoom-btn" id="zoom-reset" aria-label="Reset zoom" title="Reset zoom"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10a5.5 5.5 0 1 0 1.6-3.9M4.5 3.5v3.2h3.2"/></svg></button>
+          <button type="button" class="zoom-btn" id="map-fullscreen" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/></svg></button>
+          <span class="zoom-level" id="zoom-level" aria-live="polite">1.0×</span>
+        </div>
+        <p class="map-hint" id="map-hint" hidden>Click the map, then scroll to zoom. Drag to move, double-click to zoom in.</p>
+        <div class="map-tip" id="map-tip" hidden></div>
+        <dl class="map-hud">
+          <div><dt>Hours since the storm</dt><dd id="hud-hour">0.0</dd></div>
+          <div><dt>Homes that can reach 999</dt><dd id="hud-access">100%</dd></div>
+          <div><dt>Masts dark</dt><dd id="hud-dark">0</dd></div>
+        </dl>
+      </div>
+      <div class="map-controls">
+        <button type="button" class="btn btn-small btn-on-dark" id="map-play" aria-pressed="true">Pause</button>
+        <label class="map-slider" for="map-hour">Hour <input type="range" id="map-hour" min="0" max="12" step="0.1" value="0"></label>
+        <fieldset class="segmented">
+          <legend class="visually-hidden">Backup strategy</legend>
+          <input type="radio" id="mode-today" name="map-mode" value="today" checked><label for="mode-today">Today's backup</label>
+          <input type="radio" id="mode-beacon" name="map-mode" value="beacon"><label for="mode-beacon">With BEACON</label>
+        </fieldset>
+      </div>
+      <figcaption>
+        <span class="legend-item"><span class="key key-mains"></span>On mains</span>
+        <span class="legend-item"><span class="key key-battery"></span>On battery</span>
+        <span class="legend-item"><span class="key key-dark"></span>Dark</span>
+        <span class="legend-note">Illustrative storm over a synthetic region, not real network data. Zoom in to see each operator's mast and its remaining battery; hover over or tap an area for details. <a href="{{ url_for('pages.real_data') }}">See real power cuts happening now</a>.</span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="cascade-title">
+  <div class="wrap">
+    <h2 id="cascade-title" class="section-title">How a long power cut takes 999 away</h2>
+    <ol class="cascade">
+      {% for step in cascade %}
+      <li class="cascade-step tone-{{ step.tone }}">
+        <span class="cascade-marker">{{ step.marker }}</span>
+        <h3>{{ step.title }}</h3>
+        <p>{{ step.text }}{% if step.refs %}{{ cite(*step.refs) }}{% endif %}</p>
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+
+<section class="section section-tint" aria-labelledby="why-title">
+  <div class="wrap split">
+    <div class="split-lead">
+      <h2 id="why-title" class="section-title">Why this needs solving now</h2>
+      <p class="prose-lead">The question is no longer whether masts need more backup power. It is where each pound of backup keeps the most people able to reach 999, and how competing operators can plan that together.</p>
+    </div>
+    <div class="why-list">
+      {% for item in why_now %}
+      <div class="why-item">
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.text }}{{ cite(*item.refs) }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="build-title">
+  <div class="wrap">
+    <h2 id="build-title" class="section-title">What BEACON builds</h2>
+    <figure class="figure">
+      <img src="{{ url_for('static', filename='img/beacon-architecture.jpg') }}" width="1473" height="832" loading="lazy"
+           alt="BEACON architecture. A grid outage cascade feeds Phase 1, the outage-risk twin and EaR (WP1, months 1 to 12). Two parallel, equally weighted streams follow: certified outage-mode AI control (WP2) and multi-operator, multi-vector backup co-planning (WP3), months 7 to 30. Phase 3 validates on a testbed and delivers an open toolkit (WP4, months 25 to 36), ending in a certified 999 access guarantee.">
+      <figcaption>BEACON architecture: from the grid-outage cascade to a certified 999 access guarantee. WP2 and WP3 run in parallel with equal weight.</figcaption>
+    </figure>
+    <div class="contrib-grid">
+      {% for c in contributions %}
+      <article class="contrib">
+        <p class="wp-tag wp-{{ c.wp|lower }}">{{ c.wp }}</p>
+        <h3>{{ c.title }}</h3>
+        <p>{{ c.text }}</p>
+      </article>
+      {% endfor %}
+    </div>
+    <p class="section-link"><a href="{{ url_for('pages.research') }}">Read the research case and the gap analysis</a></p>
+  </div>
+</section>
+
+<section class="section section-night section-visuals" aria-labelledby="visuals-title">
+  <div class="wrap">
+    <h2 id="visuals-title" class="section-title">Watch the method work</h2>
+    <p class="prose-lead on-dark narrow">Four live visuals, one for each work package, run in your browser on the same synthetic region.</p>
+    <ul class="visual-links">
+      {% for v in visuals %}
+      <li><a href="{{ url_for('pages.visuals') }}#{{ v.id }}"><span class="wp-tag wp-{{ v.wp|lower }}">{{ v.wp }}</span><span class="visual-link-title">{{ v.title.split(':')[0] }}</span><span class="visual-link-text">{{ v.title.split(':')[1]|trim if ':' in v.title else '' }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+
+<section class="section section-tint" aria-labelledby="team-title">
+  <div class="wrap">
+    <h2 id="team-title" class="section-title">Three research groups, one programme</h2>
+    <ul class="people-strip">
+      {% for inv in investigators %}
+      <li class="person-mini">
+        <span class="monogram monogram-{{ inv.key }}" aria-hidden="true">{{ inv.initials }}</span>
+        <div>
+          <p class="person-name">{{ inv.name }}</p>
+          <p class="person-inst">{{ inv.institution }}</p>
+          <p class="person-role">{{ inv.beacon_role }}</p>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="joint-note">The three investigators publish together, most recently in <a href="https://doi.org/{{ joint.doi }}" rel="noopener">{{ joint.venue.split(',')[0] }}</a> (2026), and Durham and Northumbria already run joint UKRI and EU projects, including VPP-WARD and TESTBED2.</p>
+    <p class="section-link"><a href="{{ url_for('pages.team') }}">Meet the team</a></p>
+  </div>
+</section>
+
+<section class="section section-night" aria-labelledby="industry-title">
+  <div class="wrap cta-grid">
+    <div class="cta-copy">
+      <h2 id="industry-title" class="section-title">Shape BEACON with us</h2>
+      <p>We are inviting operators, distribution network operators, energy-storage suppliers and technology partners to join the advisory board, share data under agreement or offer testbed access. Our builder drafts a letter of support in about ten minutes.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="{{ url_for('pages.partners') }}#letter">Draft a letter of support</a>
+        <a class="btn btn-on-dark" href="{{ url_for('pages.partners') }}">See partnership options</a>
+      </div>
+    </div>
+    <ul class="sector-list">
+      {% for s in sectors %}
+      <li><h3>{{ s.name }}</h3><p>{{ s.gain }}</p></li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/region.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/panzoom.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/hero.js') }}" defer></script>
+{% endblock %}
